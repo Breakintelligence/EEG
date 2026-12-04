@@ -1,0 +1,30 @@
+name: Feature or integration request
+description: Suggest a useful capability, rule, or integration
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem to solve
+      description: Describe the user or workflow problem before proposing a feature.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Include expected inputs, outputs, and failure behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: examples
+    attributes:
+      label: Examples
+      description: Link public, synthetic examples or describe a representative scenario.
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: Participation
+      options:
+        - label: I can provide a fixture or documentation
+        - label: I am interested in implementing this

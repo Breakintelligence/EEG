@@ -6,5 +6,11 @@ Primary use: control plane (Django apps) calls :mod:`eeg.pipeline` against works
 Optional report helpers (JSON / HTML / CSV) consume :class:`eeg.collector.Collector` instances.
 """
 
-__version__ = "2.0.0"
-__author__ = "findthehead"
+from importlib.metadata import PackageNotFoundError, version
+
+try:
+    __version__ = version("eeg-security")
+except PackageNotFoundError:
+    __version__ = "2.5.0"
+
+__author__ = "Breakintelligence"

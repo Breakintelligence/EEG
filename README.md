@@ -1,284 +1,265 @@
-# `EEG - Extensive Exposure Guard`
+<p align="center">
+  <img src="asset/logo.png" alt="EEG - Extensive Exposure Guard" width="1200">
+</p>
 
-### Full fledged AI Security gateway and static analysis tool
+<h1 align="center">EEG - Extensive Exposure Guard</h1>
 
-![](asset/logo.png)
+<p align="center">
+  <strong>Open-source security scanning for AI agents, MCP integrations, model artifacts, and runtime gateways.</strong>
+</p>
 
-[![PyPI](https://img.shields.io/pypi/v/eeg-security)](https://pypi.org/project/eeg-security/)
-[![Python](https://img.shields.io/pypi/pyversions/eeg-security)](https://pypi.org/project/eeg-security/)
-[![Tests](https://github.com/findthehead/EEG/actions/workflows/publish.yml/badge.svg)](https://github.com/findthehead/EEG/actions/workflows/publish.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+<p align="center">
+  <a href="https://github.com/Breakintelligence/EEG/actions/workflows/eeg-scan.yml"><img alt="CI" src="https://github.com/Breakintelligence/EEG/actions/workflows/eeg-scan.yml/badge.svg"></a>
+  <a href="https://pypi.org/project/eeg-security/"><img alt="PyPI version" src="https://img.shields.io/pypi/v/eeg-security"></a>
+  <a href="https://pypi.org/project/eeg-security/"><img alt="Python versions" src="https://img.shields.io/pypi/pyversions/eeg-security"></a>
+  <a href="https://github.com/marketplace/actions/eeg-ai-security-scanner"><img alt="GitHub Marketplace" src="https://img.shields.io/badge/GitHub%20Marketplace-EEG%20Scanner-2088ff?logo=github"></a>
+  <a href="LICENSE"><img alt="Apache 2.0" src="https://img.shields.io/badge/License-Apache_2.0-blue.svg"></a>
+</p>
 
-> **AI-first cloud security.** EEG catches AI-specific risks in agent code and at runtime — before and after you ship.
+<p align="center">
+  <a href="#try-it">Quick start</a> &bull;
+  <a href="#github-action">GitHub Action</a> &bull;
+  <a href="#what-eeg-covers">Coverage</a> &bull;
+  <a href="#architecture">Architecture</a> &bull;
+  <a href="#contributing">Contributing</a> &bull;
+  <a href="docs/CLI.md">CLI reference</a>
+</p>
 
-| Surface | How |
-|---------|-----|
-| **Static (SAST)** | `eeg --headless` / `eeg scan` — catalog profiles over your repo |
-| **Dynamic (gateway)** | `eeg --gateway-wrap URL` — local EEG runtime in front of an AI app |
-| **Console** | `eeg --serve` — full OSS web app (Django) |
-| **CI** | GitHub Action + CLI exit codes / SARIF |
-| **Distribute** | Push to `main` → tests → publish **eeg-security** to PyPI |
+EEG gives small and growing security teams one Python-based tool for checking AI
+projects before release and monitoring AI traffic during operation. It can:
 
-See [docs/CLI.md](docs/CLI.md) for full CLI reference.
+- find insecure agent, prompt, MCP, gateway, dependency, and model-artifact patterns;
+- emit JSON or SARIF for CI and GitHub Code Scanning;
+- apply an optional runtime protection layer in front of an AI HTTP endpoint; and
+- run a local dashboard for investigating projects and findings.
 
----
+No hosted account is required for the open-source scanner.
 
-## Installation
+If EEG is useful in your workflow, star the repository and watch Releases to
+receive stable Action and PyPI updates.
+
+## Try it
+
+Install from PyPI:
 
 ```bash
 pip install eeg-security
 ```
 
-This installs the **full package**: CLI (scan / gateway-wrap), rules, and the OSS dashboard (`eeg --serve`), including Django and console dependencies.
-
-Cloud extras (optional authenticated / cloud-static paths):
+Run a reproducible scan:
 
 ```bash
-pip install eeg-security[aws]
-pip install eeg-security[azure]
-pip install eeg-security[gcp]
-pip install eeg-security[all]
+eeg scan . --profile code
 ```
 
-From source:
+Write a CI-ready SARIF report:
 
 ```bash
-git clone https://github.com/findthehead/EEG.git
-cd EEG
-pip install -e ".[dev]"
+eeg scan . \
+  --profile agent \
+  --format sarif \
+  --output eeg-results.sarif \
+  --fail-on high
 ```
+
+The examples in [`fixtures/`](fixtures/) make it easy to verify the behavior:
 
 ```bash
-pip install --upgrade eeg-security
+eeg scan fixtures/vulnerable-agent --profile code --fail-on none
+eeg scan fixtures/clean-agent --profile code --fail-on any
 ```
-
----
-
-## Quick start
-
-```bash
-# Static catalog scan (CI / local) — default profile: code
-eeg --headless .
-eeg --headless ./my-agent --profile full --format sarif -o eeg-results.sarif
-eeg scan ./my-agent --profile agent --fail-on high
-
-# List profiles from catalog.yaml
-eeg profiles
-
-# Dynamic runtime: wrap an OpenAI-compatible / chat endpoint
-eeg --gateway-wrap https://myaiapp.example --port 8787
-# Point your app or clients at http://127.0.0.1:8787
-
-# Full OSS web UI (included with pip install eeg-security)
-eeg --serve --host 127.0.0.1 --port 8000
-```
-
-Equivalent module form (useful in CI):
-
-```bash
-python -m eeg --headless . --profile code --format sarif -o eeg-results.sarif
-python -m eeg scan . --profile code --fail-on high
-```
-
----
-
-## CLI modes
-
-### 1. Static — `--headless` / `scan`
-
-Runs scan profiles from `eeg/rules/catalog.yaml` against a directory.
-
-| Flag | Default | Description |
-|------|---------|-------------|
-| `target` | `.` | Path to scan |
-| `--profile` | `code` | `code` · `agent` · `full` · `model` · `dep` |
-| `--format` | `json` | `json` or `sarif` |
-| `--output` / `-o` | stdout | Write report file |
-| `--fail-on` | `high` | `none` · `low` · `medium` · `high` · `critical` · `any` |
-| `--cloud` | — | `aws` · `azure` · `gcp` · `any` (enables cloud static rules on `full`) |
-| `--include-model` | off | Add model artifact scan |
-| `--pretty` | off | Pretty-print JSON |
-| `--verbose` | off | Scanner progress |
-
-**Profiles (summary):**
-
-| Profile | Focus |
-|---------|--------|
-| `code` | Code security, forensics, gateway OSS surface |
-| `agent` | Agent / MCP / memory / gateway surfaces |
-| `full` | Broad static pack (+ cloud static when `--cloud` set) |
-| `model` | Model artifacts |
-| `dep` | Dependency / CVE-oriented dependency scan |
-
-### 2. Dynamic — `--gateway-wrap`
-
-Puts EEG’s runtime gateway in front of an upstream AI HTTP endpoint (OpenAI-style chat completions where possible). Use for local dynamic protection and smoke tests before wiring production gateways.
-
-```bash
-eeg --gateway-wrap https://api.example.com --host 127.0.0.1 --port 8787
-# Health: GET http://127.0.0.1:8787/  → {"status":"ok","mode":"gateway-wrap",...}
-```
-
-Private/loopback upstreams are gated; set `EEG_ALLOW_PRIVATE_UPSTREAM=1` for local demos, or pass `--no-private-upstream` to refuse them.
-
-### 3. Console — `--serve`
-
-Runs the full Django OSS dashboard. Included with `pip install eeg-security` (no extra requirements file needed).
-
-Runtime data (SQLite DB, repos) defaults to `~/.eeg` for PyPI installs, or the repo root in a source checkout. Override with `EEG_HOME`.
-
----
-
-## Exit codes (CI)
-
-| Code | Meaning |
-|------|---------|
-| `0` | Below `--fail-on` threshold |
-| `1` | Findings at or above `--fail-on` |
-| `2` | Usage / path / execution error |
-
----
 
 ## GitHub Action
 
-The published Action runs the **same CLI** used locally (`python -m eeg scan …`). Prefer the composite action under `.github/actions/eeg-scan`, or the repo root Action after install from PyPI.
-
-### Composite action (in-repo / reusable)
+Add EEG to a workflow and upload the report to GitHub Code Scanning:
 
 ```yaml
-name: AI Security Scan
-on: [push, pull_request]
+name: EEG AI Security Scan
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+  security-events: write
 
 jobs:
   eeg:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Install EEG
-        run: pip install eeg-security
-      - name: EEG scan
-        uses: findthehead/EEG/.github/actions/eeg-scan@main
+
+      - name: Scan AI security risks
+        uses: Breakintelligence/EEG@v2
         with:
           path: .
-          profile: code
+          profile: agent
           format: sarif
           output: eeg-results.sarif
           fail-on: high
+
+      - name: Upload SARIF
+        if: ${{ always() && hashFiles('eeg-results.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: eeg-results.sarif
 ```
 
-### Root Action inputs (marketplace-style)
+`v2` is the floating major-version ref for the released Action. For a fully
+immutable workflow, pin the exact release tag or commit SHA. See
+[RELEASING.md](docs/RELEASING.md) for the release process.
+
+### Action inputs
 
 | Input | Description | Default |
-|-------|-------------|---------|
-| `path` | Path to scan | `.` |
-| `profile` | `code` · `agent` · `full` · `model` · `dep` | `code` |
-| `format` | `json` · `sarif` | `sarif` |
+|---|---|---|
+| `path` | Repository path to scan | `.` |
+| `profile` | `code`, `agent`, `full`, `model`, or `dep` | `code` |
+| `format` | `json` or `sarif` | `sarif` |
 | `output` | Report path | `eeg-results.sarif` |
-| `fail-on` | Severity gate | `high` |
-| `version` | Pin `eeg-security==…` | latest |
-| `cloud` | Optional `--cloud` | — |
+| `fail-on` | `none`, `low`, `medium`, `high`, `critical`, or `any` | `high` |
+| `version` | Exact `eeg-security` version from PyPI; empty uses latest | latest |
+| `cloud` | `aws`, `azure`, `gcp`, or `any` for the full profile | empty |
+| `extra-args` | Additional CLI arguments | empty |
 
-Example:
+## What EEG covers
 
-```yaml
-- uses: findthehead/EEG@v1
-  with:
-    path: .
-    profile: code
-    format: sarif
-    output: eeg-results.sarif
-    fail-on: high
-```
+| Surface | Examples |
+|---|---|
+| **Agent and prompt security** | Unsafe agency, prompt risks, secret handling, agent configuration |
+| **MCP and A2A** | Client configuration, tool-response leakage, protocol surfaces |
+| **Gateway security** | Open-source gateway patterns and runtime policy checks |
+| **Code security** | Secret, configuration, serialization, and repository-level checks |
+| **Dependencies** | AI-focused dependency and CVE lookup paths |
+| **Cloud AI configuration** | AWS Bedrock, Azure OpenAI, and Google Vertex AI checks |
+| **Model artifacts** | Scans of supported model-related files |
+| **Runtime protection** | Optional prompt, jailbreak, toxicity, PII, and tool-abuse models |
 
-Upload SARIF to code scanning with `github/codeql-action/upload-sarif` when desired.
+Choose a scan profile based on the question you are trying to answer:
 
----
+| Profile | Focus |
+|---|---|
+| `code` | Code, secrets, gateway, and forensic checks |
+| `agent` | Agent, MCP, memory, and gateway surfaces |
+| `full` | Broad static coverage; adds cloud checks when `--cloud` is supplied |
+| `model` | Model artifacts |
+| `dep` | AI dependency and vulnerability checks |
 
-## PyPI release
-
-On push to **`main`** (non-docs paths), [`.github/workflows/publish.yml`](.github/workflows/publish.yml):
-
-1. Runs the test matrix (Python 3.9–3.12)
-2. Builds the package
-3. Publishes **`eeg-security`** to PyPI via trusted publishing (OIDC)
-
-Configure the PyPI project’s trusted publisher for this GitHub repo before the first publish. `skip-existing: true` avoids failing on already-published versions — bump `version` in `pyproject.toml` when you intend a new release.
-
----
-
-## What it scans (high level)
-
-- **Agent & prompt risks** — injection, unsafe agency, secrets in prompts/config  
-- **MCP / A2A / gateway surfaces** — client configs, tool response leaks, OSS gateway patterns  
-- **Code & forensics packs** — vendored rule bundles (practice patterns, prompt guard, etc.)  
-- **Dependencies** — AI-stack oriented dependency / CVE paths (`dep` / `full`)  
-- **Cloud static** — AWS / Azure / GCP AI surface rules when `--cloud` is set on `full`  
-- **Runtime (gateway-wrap / OSS gateway)** — ML-only guardrails (BERT / transformers): prompt injection, jailbreak, toxicity, PII, tool abuse. Config: `eeg/runtime/runtime_ml_models.yaml`. See [docs/RUNTIME_ML.md](docs/RUNTIME_ML.md).  
-
----
-
-## Architecture & structure
-
-```
-eeg/
-├── cli.py / cli_serve.py   # CLI: headless, serve, gateway-wrap
-├── scans/                  # Static scan registry
-├── probes/                 # Dynamic / HTTP surface probes
-├── gateway/                # Runtime proxy & streaming
-├── rules/                  # catalog.yaml + static/dynamic/bundles
-└── runtime/                # ML guard (BERT/transformers) + policy
-```
-
-Web UI and org features live under `apps/`, `core/`, `eeg/webdata/` (templates + static), and `manage.py` (OSS console via `--serve`).
-
-### Runtime ML (OSS)
-
-OSS runtime detection is **gated to HuggingFace transformers** (`platform: hf|local`, `inference: transformers` only). Install:
+List the current rule profiles:
 
 ```bash
-pip install -r requirements-runtime-ml.txt
-# or: pip install transformers torch
+eeg profiles
 ```
 
-Disable: `EEG_RUNTIME_ML=0`. Full reference: [docs/RUNTIME_ML.md](docs/RUNTIME_ML.md). SaaS adds Ollama / **guard_http** (remote Llama Guard service) / URI backends — see [`../EEG-SAAS/backend/docs/RUNTIME_ML.md`](../EEG-SAAS/backend/docs/RUNTIME_ML.md).
+## Runtime gateway
 
----
+Place EEG in front of a compatible AI HTTP endpoint:
+
+```bash
+eeg --gateway-wrap https://api.example.com --host 127.0.0.1 --port 8787
+curl http://127.0.0.1:8787/
+```
+
+Point local clients at `http://127.0.0.1:8787`. Private and loopback upstreams are
+blocked by default. Set `EEG_ALLOW_PRIVATE_UPSTREAM=1` only for a controlled
+local demonstration, or use `--no-private-upstream` to make refusal explicit.
+
+The optional ML runtime guard requires the packages in
+[`requirements-runtime-ml.txt`](requirements-runtime-ml.txt). Disable it with
+`EEG_RUNTIME_ML=0`. See [Runtime ML](docs/RUNTIME_ML.md) for model and policy
+configuration.
+
+## Local dashboard
+
+The PyPI package includes the open-source dashboard:
+
+```bash
+eeg --serve --host 127.0.0.1 --port 8000
+```
+
+Runtime data is stored under `~/.eeg` for installed packages and under the
+repository root for source checkouts. Override that location with `EEG_HOME`.
+
+## Installation options
+
+```bash
+pip install eeg-security              # scanner, gateway, and dashboard
+pip install "eeg-security[aws]"       # AWS-specific checks
+pip install "eeg-security[azure]"     # Azure-specific checks
+pip install "eeg-security[gcp]"       # Google Cloud-specific checks
+pip install "eeg-security[all]"       # all cloud extras
+```
+
+From source:
+
+```bash
+git clone https://github.com/Breakintelligence/EEG.git
+cd EEG
+python -m pip install -e ".[dev]"
+```
+
+Python 3.10 or newer is required. See the [CLI reference](docs/CLI.md) for every
+command and flag.
+
+## Architecture
+
+The scanner packages are under [`eeg/scans/`](eeg/scans/),
+gateway and runtime controls under [`eeg/gateway/`](eeg/gateway/) and
+[`eeg/runtime/`](eeg/runtime/), and rule definitions under
+[`eeg/rules/`](eeg/rules/). The Django dashboard lives in
+[`apps/`](apps/) and [`core/`](core/).
+
+## CI exit codes
+
+| Code | Meaning |
+|---:|---|
+| `0` | No finding met the configured `--fail-on` threshold |
+| `1` | At least one finding met the threshold |
+| `2` | Usage, path, or execution error |
+
+## Scope and limitations
+
+EEG findings should be reviewed in the context of the application. Pattern and
+dependency checks can produce false positives or miss newly introduced
+techniques. Cloud scans depend on the enabled credentials, permissions, and
+provider APIs. Runtime mediation only covers traffic routed through EEG, and
+source scanning does not prove the absence of vulnerabilities.
+
+For private vulnerability reports, follow [SECURITY.md](SECURITY.md).
 
 ## Testing
 
 ```bash
-pip install -e ".[dev]"
-pytest tests/test_cli.py tests/test_scan_fixtures.py tests/test_catalog_loader.py -v
-
-# Manual CLI smoke
-python -m eeg profiles
-python -m eeg --headless fixtures/vulnerable-agent --profile code --fail-on none
-python -m eeg --gateway-wrap --help
+python -m pip install -e ".[dev]"
+python -m pytest \
+  tests/test_cli.py \
+  tests/test_sarif.py \
+  tests/test_scan_fixtures.py \
+  tests/test_catalog_loader.py
 ```
 
-Benchmark fixtures: `fixtures/vulnerable-agent`, `fixtures/clean-agent`.
-
----
-
-## Troubleshooting
-
-**`error: not a directory`** — pass a real project path to `--headless` / `scan`.
-
-**Gateway wrap refuses upstream** — private/loopback targets need `EEG_ALLOW_PRIVATE_UPSTREAM=1`, or use a public URL; `--no-private-upstream` forces refusal.
-
-**`eeg --serve` import/Django errors** — upgrade to the latest `eeg-security` (≥2.5). Console deps ship with the package; set `EEG_HOME` if the default data dir is not writable.
-
-**Action / PyPI version lag** — wait for the publish workflow on `main`, or `pip install git+https://github.com/findthehead/EEG.git`.
-
----
+CI also scans the vulnerable benchmark fixture and preserves the generated
+SARIF as a workflow artifact.
 
 ## Contributing
 
-Pull requests welcome. For major changes, open an issue first. Keep CLI, Action, and README aligned — the Action must call the same `eeg` / `python -m eeg` entry points.
+Bug reports, false-positive examples, rules, fixtures, documentation, and
+integration ideas are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md),
+then use an issue template or open a pull request.
+
+Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## Troubleshooting
+
+- **Not a directory:** pass a real project path to `scan` or `--headless`.
+- **Gateway refuses a local upstream:** local access is intentionally gated;
+  use the explicit demo environment variable only in a controlled environment.
+- **Django startup errors:** upgrade `eeg-security`, then check that `EEG_HOME`
+  points to a writable directory.
+- **A SARIF report is missing:** make sure the EEG step completed far enough to
+  write `output`; scanner findings can make the step exit non-zero by design.
 
 ## License
 
-[MIT](LICENSE)
+EEG is available under the [Apache License 2.0](LICENSE).

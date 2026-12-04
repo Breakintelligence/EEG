@@ -2,9 +2,16 @@ name: EEG Scan
 
 on:
   push:
-    branches: [main, master]
+    branches: [main]
   pull_request:
-    branches: [main, master]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eeg-ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   scan:
@@ -20,7 +27,21 @@ jobs:
           cache: pip
 
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: python -m pip install -e ".[dev]"
+
+      - name: Validate Action metadata
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import yaml
+
+          metadata = yaml.safe_load(Path("action.yml").read_text())
+          assert metadata["name"]
+          assert metadata["description"]
+          assert metadata["runs"]["using"] == "composite"
+          assert metadata["branding"]["icon"]
+          assert metadata["branding"]["color"]
+          PY
 
       - name: Scan benchmark fixture (SARIF)
         run: |
@@ -38,4 +59,25 @@ jobs:
           if-no-files-found: error
 
       - name: Run unit tests
-        run: python manage.py test tests.test_cli tests.test_sarif tests.test_scan_fixtures tests.test_catalog_loader -v 2
+        run: |
+          python -m pytest \
+            tests/test_cli.py \
+            tests/test_sarif.py \
+            tests/test_scan_fixtures.py \
+            tests/test_catalog_loader.py
+
+      - name: Exercise the root GitHub Action
+        uses: ./
+        with:
+          path: fixtures/vulnerable-agent
+          profile: code
+          format: sarif
+          output: action-results.sarif
+          fail-on: none
+
+      - name: Upload Action SARIF artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: eeg-action-sarif
+          path: action-results.sarif
+          if-no-files-found: error

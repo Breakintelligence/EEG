@@ -1,6 +1,6 @@
 name: "EEG - AI Security Scanner"
 description: "Static AI/agent security scan via the EEG CLI (SARIF/JSON). Same entry point as local eeg / python -m eeg."
-author: "findthehead"
+author: "Breakintelligence"
 
 branding:
   icon: "shield"
@@ -67,42 +67,55 @@ runs:
 
     - name: Install EEG
       shell: bash
+      env:
+        EEG_VERSION: ${{ inputs.version }}
       run: |
         python -m pip install --upgrade pip
-        if [ -n "${{ inputs.version }}" ]; then
-          pip install "eeg-security==${{ inputs.version }}"
+        if [ -n "$EEG_VERSION" ]; then
+          python -m pip install "eeg-security==$EEG_VERSION"
         else
-          pip install eeg-security
+          python -m pip install eeg-security
         fi
 
     - name: Run EEG scan
       id: scan
       shell: bash
+      env:
+        EEG_PATH: ${{ inputs.path }}
+        EEG_PROFILE: ${{ inputs.profile }}
+        EEG_FORMAT: ${{ inputs.format }}
+        EEG_OUTPUT: ${{ inputs.output }}
+        EEG_FAIL_ON: ${{ inputs.fail-on }}
+        EEG_CLOUD: ${{ inputs.cloud }}
+        EEG_EXTRA_ARGS: ${{ inputs.extra-args }}
       run: |
         set +e
         EXTRA=()
-        if [ -n "${{ inputs.cloud }}" ]; then
-          EXTRA+=(--cloud "${{ inputs.cloud }}")
+        if [ -n "$EEG_CLOUD" ]; then
+          EXTRA+=(--cloud "$EEG_CLOUD")
         fi
-        # shellcheck disable=SC2086
-        python -m eeg scan "${{ inputs.path }}" \
-          --profile "${{ inputs.profile }}" \
-          --format "${{ inputs.format }}" \
-          --output "${{ inputs.output }}" \
-          --fail-on "${{ inputs.fail-on }}" \
+        USER_ARGS=()
+        if [ -n "$EEG_EXTRA_ARGS" ]; then
+          read -r -a USER_ARGS <<< "$EEG_EXTRA_ARGS"
+        fi
+        python -m eeg scan "$EEG_PATH" \
+          --profile "$EEG_PROFILE" \
+          --format "$EEG_FORMAT" \
+          --output "$EEG_OUTPUT" \
+          --fail-on "$EEG_FAIL_ON" \
           "${EXTRA[@]}" \
-          ${{ inputs.extra-args }}
+          "${USER_ARGS[@]}"
         CODE=$?
         echo "exit-code=$CODE" >> "$GITHUB_OUTPUT"
-        echo "report-file=${{ inputs.output }}" >> "$GITHUB_OUTPUT"
+        echo "report-file=$EEG_OUTPUT" >> "$GITHUB_OUTPUT"
 
         TOTAL="0"
         CRITICAL="0"
         HIGH="0"
-        if [ "${{ inputs.format }}" = "json" ] && [ -f "${{ inputs.output }}" ]; then
-          TOTAL=$(jq -r '.summary.total_findings // 0' "${{ inputs.output }}" 2>/dev/null || echo "0")
-          CRITICAL=$(jq -r '.summary.by_severity.CRITICAL // 0' "${{ inputs.output }}" 2>/dev/null || echo "0")
-          HIGH=$(jq -r '.summary.by_severity.HIGH // 0' "${{ inputs.output }}" 2>/dev/null || echo "0")
+        if [ "$EEG_FORMAT" = "json" ] && [ -f "$EEG_OUTPUT" ]; then
+          TOTAL=$(jq -r '.summary.total_findings // 0' "$EEG_OUTPUT" 2>/dev/null || echo "0")
+          CRITICAL=$(jq -r '.summary.by_severity.CRITICAL // 0' "$EEG_OUTPUT" 2>/dev/null || echo "0")
+          HIGH=$(jq -r '.summary.by_severity.HIGH // 0' "$EEG_OUTPUT" 2>/dev/null || echo "0")
         fi
         echo "findings-count=$TOTAL" >> "$GITHUB_OUTPUT"
         echo "critical-count=$CRITICAL" >> "$GITHUB_OUTPUT"

@@ -80,25 +80,42 @@ The PyPI package includes the full OSS dashboard (Django + templates/static). Ru
 
 ## GitHub Action
 
-Composite action: `.github/actions/eeg-scan/action.yml` — runs:
+The Marketplace Action is the root `action.yml`. Use a released major ref:
+
+```yaml
+- uses: Breakintelligence/EEG@v2
+  with:
+    path: .
+    profile: agent
+    format: sarif
+    output: eeg-results.sarif
+    fail-on: high
+```
+
+The Action installs `eeg-security` from PyPI (with an optional `version` pin)
+and runs:
 
 ```bash
 python -m eeg scan "$PATH" --profile … --format … --output … --fail-on …
 ```
 
-Root `action.yml` installs `eeg-security` from PyPI (optional version pin) and invokes the same CLI. Keep Action inputs aligned with these flags when changing the CLI.
+Keep Action inputs aligned with these flags when changing the CLI.
 
-Repo CI: `.github/workflows/eeg-scan.yml` scans `fixtures/vulnerable-agent` to SARIF and runs CLI fixture tests.
+Repo CI scans `fixtures/vulnerable-agent` to SARIF, runs focused tests, and
+exercises the root Action from `.github/workflows/eeg-scan.yml`.
 
 ## PyPI
 
 Workflow: `.github/workflows/publish.yml`
 
-- Trigger: push to `main` (markdown/docs-only changes ignored)
-- Job `test`: pytest matrix 3.9–3.12
-- Job `publish`: `python -m build` → `pypa/gh-action-pypi-publish` (OIDC trusted publishing)
+- Trigger: semantic `vX.Y.Z` tag
+- Job `validate`: requires the tag and package version to match
+- Job `test`: pytest matrix for Python 3.10–3.13
+- Job `build-and-publish`: `python -m build` followed by OIDC trusted publishing
+- Job `github-release`: creates release notes and moves the `vX` Action major tag
 
-Bump `[project].version` in `pyproject.toml` for each intended release.
+Bump `[project].version` in `pyproject.toml` for each intended release. See
+[`RELEASING.md`](RELEASING.md).
 
 ## Fixtures
 

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: GitHub Discussions
+    url: https://github.com/Breakintelligence/EEG/discussions
+    about: Ask questions, share integration ideas, and show how you use EEG.
+  - name: Private security report
+    url: https://github.com/Breakintelligence/EEG/security/advisories/new
+    about: Report a suspected vulnerability privately.

@@ -7,10 +7,10 @@ name = "eeg-security"
 version = "2.5.0"
 description = "Extensive Exposure Guard — AI/agent static scans, runtime gateway, OSS dashboard, and CI/GitHub Action"
 readme = "README.md"
-license = "MIT"
+license = "Apache-2.0"
 requires-python = ">=3.10"
 authors = [
-    { name = "findthehead", email = "findthehead@proton.me" },
+    { name = "Breakintelligence" },
 ]
 keywords = ["ai", "security", "agent", "gateway", "sast", "sarif", "cloud", "aws", "azure", "gcp", "devsecops", "vulnerability", "scanner", "guardrails", "bedrock", "vertex", "openai", "django"]
 classifiers = [
@@ -70,9 +70,11 @@ dev = [
 eeg = "eeg.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/findthehead/eeg"
-Repository = "https://github.com/findthehead/eeg"
-Issues = "https://github.com/findthehead/eeg/issues"
+Homepage = "https://github.com/Breakintelligence/EEG"
+Repository = "https://github.com/Breakintelligence/EEG"
+Documentation = "https://github.com/Breakintelligence/EEG#readme"
+Issues = "https://github.com/Breakintelligence/EEG/issues"
+Changelog = "https://github.com/Breakintelligence/EEG/blob/main/CHANGELOG.md"
 
 [tool.setuptools.packages.find]
 include = ["eeg*", "apps*", "core*"]

@@ -1,0 +1,54 @@
+name: Bug report
+description: Report reproducible EEG behavior that is incorrect
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not include secrets, private repository contents, or customer reports.
+        Use GitHub private vulnerability reporting for suspected security issues.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: Provide a minimal command, fixture, and relevant configuration.
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: EEG version or commit
+      placeholder: "2.5.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Affected surface
+      options:
+        - Static scan
+        - GitHub Action
+        - Runtime gateway
+        - Dashboard
+        - Packaging or installation
+        - Documentation
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: "macOS / Linux / Windows, Python version"
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Synthetic evidence
+      description: Redacted logs, report excerpts, or screenshots.
