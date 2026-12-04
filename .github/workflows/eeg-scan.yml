@@ -52,7 +52,7 @@ jobs:
             --fail-on none
 
       - name: Upload SARIF artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: eeg-sarif
           path: eeg-results.sarif
@@ -76,7 +76,7 @@ jobs:
           fail-on: none
 
       - name: Upload Action SARIF artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: eeg-action-sarif
           path: action-results.sarif
