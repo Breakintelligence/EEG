@@ -170,6 +170,14 @@ The optional ML runtime guard requires the packages in
 `EEG_RUNTIME_ML=0`. See [Runtime ML](docs/RUNTIME_ML.md) for model and policy
 configuration.
 
+### Runtime trace visibility
+
+![EEG runtime traces showing blocked and accepted requests](asset/image_b.png)
+
+The Traces view shows each gateway decision alongside the provider, latency, model
+route, and risk signal. This makes it clear which requests were blocked, which were
+accepted, and which AI endpoint handled them.
+
 ## Local dashboard
 
 The PyPI package includes the open-source dashboard:
@@ -180,6 +188,14 @@ eeg --serve --host 127.0.0.1 --port 8000
 
 Runtime data is stored under `~/.eeg` for installed packages and under the
 repository root for source checkouts. Override that location with `EEG_HOME`.
+
+### Security controls
+
+![EEG Profile and Security Settings page](asset/image.png)
+
+The dashboard exposes practical controls for real-time monitoring, model scanning,
+telemetry, and policy enforcement. Teams can save the settings they want the
+scanner and runtime gateway to apply.
 
 ## Installation options
 
